@@ -21,7 +21,7 @@ params.assign_id = file(params.assign_id_path).toAbsolutePath() // convert relat
 params.order_list = file(params.order_list_path).toAbsolutePath() // convert relative path to absolute path
 
 include { gatk_prepare_reference; gatk_haplotype_caller; gatk_index_gvcf; gatk_create_gvcf_map; gatk_extract_intervals; gatk_genomicsdb_import; gatk_genotype_gvcf; gatk_merge_vcfs; gatk_select_snp; gatk_snp_postprocess; gatk_select_indel; gatk_indel_postprocess } from './modules/gatk4'
-include { delly_sv_call; delly_merge_sites; delly_sv_genotype; bcftools_merge_genotype; delly_germline_filter; no_germline_filter_impute } from './modules/delly'
+include { delly_sv_call; delly_merge_sites; delly_sv_genotype; bcftools_merge_genotype; delly_germline_filter; no_germline_filter } from './modules/delly'
 
 workflow {
     ref_ch = Channel.value( file(params.ref) )
@@ -113,15 +113,15 @@ workflow {
             .collect()
         bcftools_merge_genotype(delly_genotype_collected)
         delly_germline_filter(bcftools_merge_genotype.out.bcf, bcftools_merge_genotype.out.index)
-        no_germline_filter_impute(bcftools_merge_genotype.out.bcf, bcftools_merge_genotype.out.index)
+        no_germline_filter(bcftools_merge_genotype.out.bcf, bcftools_merge_genotype.out.index)
     }
     if (params.gatk_call_switch && params.delly_sv_call_switch) {
-        beagle_concat_vcfs(gatk_snp_postprocess.out.snp_vcf, gatk_snp_postprocess.out.snp_vcf_index, gatk_indel_postprocess.out.indel_vcf, gatk_indel_postprocess.out.indel_vcf_index, delly_germline_filter.out.sv_vcf, delly_germline_filter.out.sv_vcf_index)
+        beagle_concat_vcfs(gatk_snp_postprocess.out.snp_vcf, gatk_snp_postprocess.out.snp_vcf_index, gatk_indel_postprocess.out.indel_vcf, gatk_indel_postprocess.out.indel_vcf_index, no_germline_filter.out.sv_vcf, no_germline_filter.out.sv_vcf_index)
         beagle_impute(beagle_concat_vcfs.out.concat_vcf)
-        beagle_split_variants(beagle_impute.out.impute_vcf, gatk_snp_postprocess.out.snp_vcf, gatk_indel_postprocess.out.indel_vcf, delly_germline_filter.out.sv_vcf)
+        beagle_split_variants(beagle_impute.out.impute_vcf, gatk_snp_postprocess.out.snp_vcf, gatk_indel_postprocess.out.indel_vcf, no_germline_filter.out.sv_vcf)
         beagle_postprocess_snp(beagle_split_variants.out.snp_tmp_vcf, gatk_snp_postprocess.out.snp_vcf)
         beagle_postprocess_indel(beagle_split_variants.out.indel_tmp_vcf, gatk_indel_postprocess.out.indel_vcf)
-        beagle_postprocess_sv(beagle_split_variants.out.sv_tmp_vcf, delly_germline_filter.out.sv_vcf)
+        beagle_postprocess_sv(beagle_split_variants.out.sv_tmp_vcf, no_germline_filter.out.sv_vcf)
     }
 }
 

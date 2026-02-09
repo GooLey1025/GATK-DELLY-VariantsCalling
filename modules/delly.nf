@@ -119,7 +119,7 @@ process delly_germline_filter {
     """
 }
 
-process no_germline_filter_impute {
+process no_germline_filter {
 
     publishDir "${params.outdir}/delly_no_germline", mode: 'copy'
     tag "max_missing: ${params.max_missing}, maf: ${params.maf}"
